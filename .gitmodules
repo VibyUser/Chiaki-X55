@@ -1,0 +1,4 @@
+[submodule "chiaki-rocknix"]
+	path = chiaki-rocknix
+	url = https://github.com/mercurious/chiaki-rocknix.git
+	branch = rocknix

@@ -1,0 +1,12 @@
+diff --git a/lib/src/ffmpegdecoder.c b/lib/src/ffmpegdecoder.c
+index 9684550..6c47c20 100644
+--- a/lib/src/ffmpegdecoder.c
++++ b/lib/src/ffmpegdecoder.c
+@@ -123,7 +123,6 @@ error_mutex:
+ 
+ CHIAKI_EXPORT void chiaki_ffmpeg_decoder_fini(ChiakiFfmpegDecoder *decoder)
+ {
+-	avcodec_close(decoder->codec_context);
+ 	avcodec_free_context(&decoder->codec_context);
+ 	if(decoder->hw_device_ctx)
+ 		av_buffer_unref(&decoder->hw_device_ctx);
