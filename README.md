@@ -23,7 +23,7 @@ Hold **L3+R3** until the settings panel opens. Use the D-pad to choose an item, 
 
 Target device: Powkiddy X55, Rockchip RK3566, Mali-G52, 1280 × 720 display, ROCKNIX.
 
-Validated on one X55 running ROCKNIX 20261201 (Linux 7.3.5, glibc 2.44): a live 720p30 H.264 Remote Play session rendered on the device. FFmpeg opened the Hantro VPU using V4L2 Request and delivered NV12 frames to SDL. The `h264_v4l2m2m` decoder did not find a compatible device on that system image. 720p60, audio output, all controller mappings, long-session stability and other ROCKNIX releases have not yet been fully validated.
+Validated on one X55 running ROCKNIX 20261201 (Linux 7.3.5, glibc 2.44): a live 720p30 H.264 Remote Play session rendered on the device. FFmpeg opened the Hantro VPU using V4L2 Request and delivered NV12 frames to SDL. The `h264_v4l2m2m` decoder did not find a compatible device on that system image. The L3+R3 settings panel now cross-compiles, but its controls still need on-device validation. 720p60, audio output, all controller mappings, long-session stability and other ROCKNIX releases have not yet been fully validated.
 
 ## Build and install
 
@@ -34,7 +34,7 @@ scripts/build_chiaki_x55.sh <X55-IP>
 scripts/install_chiaki_x55.sh <X55-IP>
 ```
 
-The build writes `out/chiaki` and downloads build tools and source archives into the ignored `work/` directory. The installer does not install or replace system libraries. The X55's IP address is supplied by you at build and install time and is not stored in the repository.
+The build writes `out/chiaki` and downloads build tools and source archives into the ignored `work/` directory. By default it reads the target's installed shared libraries over SSH. If `work/sysroot/` already contains libraries captured from the same ROCKNIX image, `X55_USE_CACHED_SYSROOT=1` skips that SSH read. The installer does not install or replace system libraries. The X55's IP address is supplied by you at build and install time and is not stored in the repository.
 
 ## Pair an already registered PS4
 
