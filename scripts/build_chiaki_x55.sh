@@ -55,19 +55,21 @@ if [ ! -d "$PYTHON_DEPS/google/protobuf" ]; then
   python3 -m pip install --disable-pip-version-check --target "$PYTHON_DEPS" 'protobuf==5.29.3'
 fi
 export PYTHONPATH="$PYTHON_DEPS${PYTHONPATH:+:$PYTHONPATH}"
-if [ ! -e "$SRC/.git" ] && [ -f "$ROOT/.gitmodules" ]; then
+if [ -f "$ROOT/.gitmodules" ]; then
   git -C "$ROOT" submodule update --init --recursive chiaki-rocknix
 fi
 PATCH_FILE="$ROOT/patches/ffmpeg9-compat.patch"
-if [ -f "$PATCH_FILE" ]; then
-  if git -C "$SRC" apply --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
+SETTINGS_PATCH="$ROOT/patches/l3r3-settings-menu.patch"
+for patch_file in "$PATCH_FILE" "$SETTINGS_PATCH"; do
+  [ -f "$patch_file" ] || continue
+  if git -C "$SRC" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
     : # patch is already applied in a working checkout
-  elif git -C "$SRC" apply --check "$PATCH_FILE" >/dev/null 2>&1; then
-    git -C "$SRC" apply "$PATCH_FILE"
+  elif git -C "$SRC" apply --check "$patch_file" >/dev/null 2>&1; then
+    git -C "$SRC" apply "$patch_file"
   else
-    echo "Cannot apply FFmpeg 9 compatibility patch to $SRC" >&2; exit 1
+    echo "Cannot apply patch $patch_file to $SRC" >&2; exit 1
   fi
-fi
+done
 if [ ! -f "$SRC/third-party/nanopb/generator/nanopb_generator.py" ]; then
   echo "Missing Chiaki source/submodules at $SRC" >&2; exit 1
 fi
@@ -130,23 +132,34 @@ if [ ! -f "$B/opus/libopus-zig.a" ]; then
     -DOPUS_BUILD_SHARED_LIBRARY=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF \
     -DOPUS_INSTALL_PKG_CONFIG_MODULE=OFF -DOPUS_INSTALL_CMAKE_CONFIG_MODULE=OFF
   "$CM" --build "$B/opus" --parallel "$JOBS"
-  shopt -s globstar nullglob; objects=("$B"/opus/CMakeFiles/opus.dir/**/*.o)
+  objects=()
+  while IFS= read -r -d '' object; do objects+=("$object"); done \
+    < <(find "$B/opus/CMakeFiles/opus.dir" -name '*.o' -print0)
   (cd "$ROOT" && "$ZIG/zig" ar crs "$B/opus/libopus-zig.a" "${objects[@]}")
 fi
 
 # Pull only runtime libraries already present on the X55. No system files are changed.
 SYS_LIB="$SYS/usr/lib"; mkdir -p "$SYS_LIB" "$SYS/usr/include"
-CONTROL="/private/tmp/cx55-%C"
-ssh -fMN -o ControlMaster=yes -o ControlPath="$CONTROL" -o ControlPersist=120 \
-  -o StrictHostKeyChecking=accept-new "root@$HOST"
-close_ssh() { ssh -S "$CONTROL" -O exit "root@$HOST" >/dev/null 2>&1 || true; }
-trap close_ssh EXIT
-for lib in libavcodec.so.63 libavutil.so.61 libswresample.so.7 libSDL2-2.0.so.0 \
-  libcrypto.so.3 libdav1d.so.7 libspeex.so.1 libz.so.1 libudev.so.1 libdrm.so.2 \
-  libasound.so.2 libc.so.6 libm.so.6; do
-  ssh -o ControlPath="$CONTROL" "root@$HOST" "cat /usr/lib/$lib" > "$SYS_LIB/$lib"
-done
-close_ssh; trap - EXIT
+if [ "${X55_USE_CACHED_SYSROOT:-0}" = "1" ]; then
+  for lib in libavcodec.so.63 libavutil.so.61 libswresample.so.7 libSDL2-2.0.so.0 \
+    libcrypto.so.3 libdav1d.so.7 libspeex.so.1 libz.so.1 libudev.so.1 libdrm.so.2 \
+    libasound.so.2 libc.so.6 libm.so.6; do
+    [ -s "$SYS_LIB/$lib" ] || { echo "Cached sysroot is missing $SYS_LIB/$lib" >&2; exit 1; }
+  done
+  echo "Using cached X55 runtime libraries from $SYS_LIB"
+else
+  CONTROL="/private/tmp/cx55-%C"
+  ssh -fMN -o ControlMaster=yes -o ControlPath="$CONTROL" -o ControlPersist=120 \
+    -o StrictHostKeyChecking=accept-new "root@$HOST"
+  close_ssh() { ssh -S "$CONTROL" -O exit "root@$HOST" >/dev/null 2>&1 || true; }
+  trap close_ssh EXIT
+  for lib in libavcodec.so.63 libavutil.so.61 libswresample.so.7 libSDL2-2.0.so.0 \
+    libcrypto.so.3 libdav1d.so.7 libspeex.so.1 libz.so.1 libudev.so.1 libdrm.so.2 \
+    libasound.so.2 libc.so.6 libm.so.6; do
+    ssh -o ControlPath="$CONTROL" "root@$HOST" "cat /usr/lib/$lib" > "$SYS_LIB/$lib"
+  done
+  close_ssh; trap - EXIT
+fi
 ln -sfn libavcodec.so.63 "$SYS_LIB/libavcodec.so"; ln -sfn libavutil.so.61 "$SYS_LIB/libavutil.so"
 ln -sfn libSDL2-2.0.so.0 "$SYS_LIB/libSDL2.so"; ln -sfn libcrypto.so.3 "$SYS_LIB/libcrypto.so"
 rm -rf "$SYS/usr/include/opus"

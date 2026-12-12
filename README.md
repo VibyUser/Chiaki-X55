@@ -10,9 +10,14 @@ The goal is to let the X55 connect directly to a PS4 on the local network, with 
 - An installer that places the binary and Ports launcher on the X55 and adds an EmulationStation entry. It leaves any existing pairing configuration untouched.
 - A Chiaki-ng INI importer that converts one already-registered PS4 profile to the flat config format used by `chiaki-rocknix`.
 - An FFmpeg 9 compatibility patch, applied by the build script when needed.
+- A controller-operated settings panel, opened with L3+R3, applied to the upstream source during build.
 - A fullscreen SDL2 launcher that tries FFmpeg V4L2 Request hardware decoding first and falls back to software decoding if initialization fails.
 
 The user interface and streaming protocol come from the upstream `chiaki-rocknix` project; this repository focuses on the X55 build, installation and pairing workflow.
+
+## In-stream settings
+
+Hold **L3+R3** until the settings panel opens. Use the D-pad to choose an item, left/right or **A** to change it, then choose **Apply and resume**. **B** or **Cancel** discards edits. The menu includes resolution, frame rate, bitrate, decoder, audio boost and trigger deadzone. Applying settings saves them to the private ROCKNIX config and reconnects the Remote Play session so negotiated video settings take effect.
 
 ## Hardware and validation
 
